@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masala Market</title>
+<meta name="claude:search" content="Masala Market is a cinematic scroll-driven website for an Indian spice brand. Scrolling zooms out from an empty steel masala dabba, showers whole spices into it and reveals the brand name behind it, then walks through sun-dried, stone-ground and blended steps on deep crimson before a garam masala jar rises in for ordering. It looks like a premium food brand landing page with Apple-style scroll storytelling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..900,100&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--cream:#F3E5D2;--cream2:#EADAC3;--red:#8E1322;--deep:#5A0A13;--ink:#2A1210;--gold:#E7A42A;--blush:#F2B9B3;--disp:"Fraunces",Georgia,serif;--sans:"Manrope",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{background:var(--cream)}
+body{background:var(--cream);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:none}
+[hidden]{display:none!important}
+/* once a sequence has drawn its first frame, the stills under it are not needed */
+.live>#empty,.live>#falling,.live>#full,.live>#plate,.live>#jarWrap,.clip:has(.live) .scene{visibility:hidden}
+button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* stage: a 16:9-ish canvas that always covers the viewport, so cutouts line up with their photos */
+.stage{position:absolute;left:50%;top:50%;width:max(100vw,100vh*1.7917);height:max(100vh,100vw*.5581);transform:translate(calc(-50% + var(--ox,0%)),-50%)}
+.stage>img,.stage>canvas,.layer{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<style>
+nav{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,4vw,48px);opacity:0;transform:translateY(-100%);transition:background .4s,backdrop-filter .4s}
+nav.solid{background:color-mix(in srgb,var(--cream) 78%,transparent);backdrop-filter:blur(14px)}
+nav.on-red{color:var(--cream)}
+nav.on-red.solid{background:color-mix(in srgb,var(--deep) 70%,transparent)}
+.logo{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--disp);color:var(--red)}
+nav.on-red .logo{color:var(--cream)}
+.logo svg{width:30px;height:30px}
+.links{display:flex;gap:clamp(14px,3vw,36px);font-size:14px;font-weight:600}
+.links a{opacity:.75}.links a:hover{opacity:1}
+.cta{display:flex;align-items:center;gap:8px;border:0;border-radius:99px;background:var(--red);color:var(--cream);padding:11px 18px;font-weight:700;font-size:14px;min-height:44px}
+nav.on-red .cta{background:var(--cream);color:var(--red)}
+.cta b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:var(--gold);color:var(--ink);font-size:12px}
+@media(max-width:760px){.links{display:none}}
+</style>
+<nav id="nav" aria-label="Main">
+  <a class="logo" href="#top" aria-label="Masala Market home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor"/><path d="M10 20c4 1 9-1 12-6 1-2 1-4 0-5" stroke="#F3E5D2" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22 9c1-1 2-2 3-2" stroke="#E7A42A" stroke-width="2.4" stroke-linecap="round"/></svg>
+    Masala Market
+  </a>
+  <div class="links"><a href="#process">Our process</a><a href="#shop">Shop</a><a href="#universe">Spice universe</a><a href="#footer">Visit us</a></div>
+  <a class="cta" href="#shop">Order now <b id="cartCount">0</b></a>
+</nav>
+
+<!-- HERO -->
+<style>
+#hero{position:relative;height:100vh;overflow:hidden;background:var(--cream)}
+#hero .zoom{position:absolute;inset:0;transform-origin:50% 53%;will-change:transform}
+#falling,#full,#fullCut{opacity:0}
+/* stands on the far rim of the dabba (26% down the photo), as large as the gap between nav and rim allows */
+.title{position:absolute;left:0;right:0;bottom:calc(74% - .15em);transform-origin:50% 100%;text-align:center;font:900 clamp(56px,min(11.6vw,(50vh - .24*max(100vh,55.81vw) - 80px)/.76),250px)/.9 var(--disp);font-variation-settings:"SOFT" 100,"opsz" 144;letter-spacing:-.035em;color:var(--red);white-space:nowrap;opacity:0;pointer-events:none}
+.title span{display:inline-block}
+.band{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--red);color:var(--cream);overflow:hidden;z-index:4}
+.band-in{position:absolute;inset:auto 0 0;height:clamp(84px,15vh,130px);display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 clamp(16px,4vw,48px)}
+.band p{font:600 clamp(18px,2.2vw,28px)/1.15 var(--disp)}
+.band small{display:block;font:500 14px/1.4 var(--sans);opacity:.75;max-width:30ch}
+.side{position:absolute;bottom:calc(clamp(84px,15vh,130px) + 22px);font-size:13px;font-weight:600;color:var(--red);opacity:0;z-index:3;max-width:22ch;line-height:1.4}
+.side.l{left:clamp(16px,4vw,48px)}.side.r{right:clamp(16px,4vw,48px);text-align:right}
+.hint{position:absolute;left:50%;bottom:28px;translate:-50% 0;font-size:12px;font-weight:700;color:var(--red);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
+.hint i{width:1px;height:38px;background:currentColor;animation:drip 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media(max-width:760px){.side{display:none}.band small{display:none}}
+@media(max-width:760px) and (orientation:portrait){#hero .stage{width:200vw;height:calc(200vw*.5581);top:52%}#hero .stage>img,#hero .stage>canvas{-webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.title{left:calc(50% - 48vw);right:auto;width:96vw;white-space:normal;font-size:25vw;line-height:.82;bottom:72%}.title span{display:block}}
+</style>
+<section id="hero" aria-label="Masala Market">
+  <a id="top"></a>
+  <div class="zoom" id="zoom">
+    <div class="stage">
+      <img id="empty" src="img/hero-empty.webp" alt="An empty steel masala dabba on a cream background">
+      <img id="falling" src="img/hero-falling.webp" alt="" aria-hidden="true">
+      <img id="full" src="img/hero-full.webp" alt="" aria-hidden="true">
+      <canvas class="seq" id="heroSeq" aria-hidden="true"></canvas>
+      <h1 class="title" id="title"><span>Masala</span> <span>Market</span></h1>
+      <img id="fullCut" src="img/hero-full-cut.webp" alt="" aria-hidden="true">
+    </div>
+  </div>
+  <p class="side l" id="sideL">Small-batch spices, sourced from 28 states of India.</p>
+  <p class="side r" id="sideR">Whole, ground and blended by hand. Fresh every week.</p>
+  <div class="hint" id="hint">Scroll<i></i></div>
+  <div class="band" id="band"><div class="band-in"><p>India's spice universe,<br>one dabba at a time.</p><small>Single-origin chillies, turmeric, cardamom and house masalas, packed the week they're ground.</small></div></div>
+</section>
+
+<!-- PROCESS -->
+<style>
+/* sits above the hero and does not clip, vertically, so the chillies can fall across the seam */
+#process{position:relative;z-index:2;height:100vh;overflow-x:clip;background:var(--deep);color:var(--cream)}
+#process .clip{position:absolute;inset:0;overflow:hidden}
+#fall{pointer-events:none;visibility:hidden}
+#fall img{inset:auto;will-change:transform}
+#fall #c1{left:35.375%;top:23.628%;width:31.875%;height:49.160%}
+#fall #c2{left:65.250%;top:13.214%;width:5.000%;height:53.303%}
+#fall #c3{left:70.812%;top:11.422%;width:19.812%;height:35.274%}
+#fall #c4{left:70.688%;top:47.704%;width:23.062%;height:15.118%}
+#process .scene{position:absolute;inset:0;opacity:0}
+#process .scene:first-of-type{opacity:1}
+#process .stage{--ox:0%}
+.bob{animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1.4%) rotate(-.6deg)}}
+.vign{position:absolute;inset:0;background:linear-gradient(90deg,rgba(60,4,10,.62),rgba(60,4,10,0) 55%);pointer-events:none}
+.steps{position:absolute;left:clamp(16px,5vw,88px);top:calc(50% + 34px);transform:translateY(-50%);width:min(30vw,520px);z-index:3}
+.dots{display:flex;align-items:center;margin-bottom:clamp(18px,3.6vh,36px)}
+.dot{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(243,229,210,.5);display:grid;place-items:center;transition:background .35s,border-color .35s,color .35s;flex:none}
+.dot svg{width:20px;height:20px}
+.dot.on{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+.line{flex:1;height:1.5px;background:rgba(243,229,210,.3);position:relative;margin:0 6px;max-width:64px}
+.line i{position:absolute;inset:0;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+.copy{display:grid}
+.copy div{grid-area:1/1;opacity:0;transform:translateY(18px)}
+.copy div:first-child{opacity:1;transform:none}
+.copy h2{font:900 clamp(44px,min(6.8vw,13.5vh),124px)/.88 var(--disp);font-variation-settings:"SOFT" 100,"opsz" 144;letter-spacing:-.03em;margin-bottom:clamp(14px,2.8vh,26px)}
+.copy h2{padding-bottom:.1em}
+.copy h2 span{display:block}
+.copy p{font-size:clamp(16px,1.25vw,20px);line-height:1.5;opacity:.9;max-width:36ch}
+.copy ul{list-style:none;padding:0;margin-top:clamp(14px,3vh,30px);border-top:1.5px solid rgba(243,229,210,.28)}
+.copy li{display:flex;justify-content:space-between;gap:20px;padding:clamp(7px,1.35vh,13px) 0;border-bottom:1.5px solid rgba(243,229,210,.16);font-size:clamp(14px,1.05vw,16px)}
+.copy li span{opacity:.72}
+.copy li b{font:700 1.15em/1.3 var(--disp);color:var(--gold);text-align:right}
+.kicker{position:absolute;right:clamp(16px,5vw,72px);bottom:40px;font-size:13px;font-weight:600;opacity:.7;z-index:3}
+@media(max-width:760px),(orientation:portrait){.steps{top:clamp(96px,22vh,200px);transform:none;width:min(380px,calc(100vw - 32px))}.copy h2{font-size:clamp(40px,13vw,60px)}.copy h2 span{display:inline}.copy ul{display:none}#process .stage{--ox:-18%}.vign{background:linear-gradient(180deg,rgba(60,4,10,.85),rgba(60,4,10,.6) 45%,rgba(60,4,10,0) 72%)}}
+</style>
+<section id="process" aria-label="Our process">
+  <div class="clip">
+  <div class="scene" id="s1"><div class="stage"><img class="bob" src="img/step-chillies.webp" alt="Whole sun-dried red chillies floating on crimson"></div></div>
+  <div class="scene" id="s2"><div class="stage"><img src="img/step-ground.webp" alt="A heap of stone-ground red chilli powder"></div></div>
+  <div class="scene" id="s3"><div class="stage"><img src="img/step-blend.webp" alt="Turmeric dust falling onto a heap of garam masala with whole spices"></div></div>
+  <div class="stage"><canvas class="seq" id="procSeq" aria-hidden="true"></canvas><img id="procPlate" src="img/process-plate.webp" alt="" aria-hidden="true"></div>
+  </div>
+  <div class="stage" id="fall" aria-hidden="true"><img id="c1" src="img/chilli-1.webp" alt=""><img id="c2" src="img/chilli-2.webp" alt=""><img id="c3" src="img/chilli-3.webp" alt=""><img id="c4" src="img/chilli-4.webp" alt=""></div>
+  <div class="vign"></div>
+  <div class="steps">
+    <div class="dots">
+      <span class="dot on" data-i="0" title="Sun-dried"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span>
+      <span class="line"><i></i></span>
+      <span class="dot" data-i="1" title="Stone-ground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 11h16l-2 7a3 3 0 0 1-3 2H9a3 3 0 0 1-3-2z"/><path d="M14 4l-3 8"/></svg></span>
+      <span class="line"><i></i></span>
+      <span class="dot" data-i="2" title="Blended"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 4c0 4 12 4 12 8s-12 4-12 8"/><path d="M18 4c0 4-12 4-12 8s12 4 12 8"/></svg></span>
+    </div>
+    <div class="copy">
+      <div><h2><span>Sun-</span><span>dried</span></h2><p>Chillies are picked ripe and laid out on village rooftops until they crackle, never oven-dried.</p><ul><li><span>Picked</span><b>Fully ripe</b></li><li><span>Dried on</span><b>Village rooftops</b></li><li><span>Ready when</span><b>They crackle</b></li></ul></div>
+      <div><h2><span>Stone-</span><span>ground</span></h2><p>Slow-milled on cool chakki stones so the essential oils stay in the powder, not in the air.</p><ul><li><span>Milled on</span><b>Chakki stones</b></li><li><span>Pace</span><b>Slow and cool</b></li><li><span>Keeps</span><b>Essential oils</b></li></ul></div>
+      <div><h2>Blended</h2><p>Whole spices are toasted and balanced by hand into our house garam masala, one small batch at a time.</p><ul><li><span>Whole spices</span><b>Fourteen</b></li><li><span>Toasted</span><b>Before grinding</b></li><li><span>Balanced</span><b>By hand</b></li></ul></div>
+    </div>
+  </div>
+  <p class="kicker">From the field to your dabba</p>
+</section>
+
+<!-- SHOP -->
+<style>
+#shop{position:relative;height:100vh;overflow:hidden;background:var(--red);color:var(--cream)}
+#plate{transform-origin:72% 40%}
+#jarWrap{position:absolute;left:39.1%;top:11.46%;width:21.66%;height:80.08%}
+#jarWrap img{width:100%;height:100%;position:relative;z-index:1}
+#jarWrap::after{content:"";position:absolute;left:-12%;right:-12%;bottom:-3%;height:7%;background:radial-gradient(closest-side,rgba(40,0,6,.55),transparent);z-index:0}
+#dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.buy{position:absolute;left:clamp(16px,5vw,72px);top:50%;transform:translateY(-46%);width:min(360px,calc(100vw - 32px));z-index:3}
+.buy>*{opacity:0;transform:translateY(20px)}
+.eyebrow{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:14px}
+.buy h2{font:800 clamp(34px,4vw,52px)/1.05 var(--disp);font-variation-settings:"SOFT" 100;margin-bottom:12px}
+.buy p{color:rgba(243,229,210,.88);margin-bottom:22px;max-width:32ch}
+.lab{font-size:13px;font-weight:600;opacity:.7;margin-bottom:8px}
+.sizes{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.size{border:1.5px solid rgba(243,229,210,.45);background:transparent;color:var(--cream);border-radius:12px;padding:8px 14px;min-height:44px;text-align:left;line-height:1.2}
+.size small{display:block;font-size:12px;opacity:.75}
+.size strong{font:700 19px/1.1 var(--disp)}
+.size[aria-pressed=true]{background:var(--cream);color:var(--red);border-color:var(--cream)}
+.row{display:flex;gap:10px;align-items:center}
+.qty{display:flex;align-items:center;border:1.5px solid rgba(243,229,210,.45);border-radius:99px;height:48px}
+.qty button{width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px}
+.qty output{min-width:26px;text-align:center;font-weight:700}
+.add{flex:1;height:48px;border:0;border-radius:99px;background:var(--gold);color:var(--ink);font-weight:800;font-size:15px}
+.toast{margin-top:12px;font-size:14px;min-height:22px;color:var(--gold);font-weight:600}
+@media(max-width:760px) and (orientation:portrait){#shop{background:#7d1724}#shop .stage{width:200vw;height:calc(200vw*.5581);top:30%;-webkit-mask:radial-gradient(50% 50% at 50% 50%,#000 70%,transparent);mask:radial-gradient(50% 50% at 50% 50%,#000 70%,transparent)}}
+@media(max-width:760px){.buy{top:auto;bottom:24px;transform:none;background:color-mix(in srgb,var(--deep) 82%,transparent);backdrop-filter:blur(10px);padding:18px;border-radius:18px}.buy p{display:none}.buy h2{font-size:30px}}
+</style>
+<section id="shop" aria-label="Shop garam masala">
+  <div class="stage" id="shopStage">
+    <img id="plate" src="img/jar-plate.webp" alt="Cinnamon sticks and star anise floating on crimson">
+    <div id="jarWrap"><img src="img/jar-only.webp" alt="A glass jar of Masala Market garam masala with a gold lid"></div>
+    <canvas class="seq" id="jarSeq" aria-hidden="true"></canvas>
+  </div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div class="buy">
+    <div class="eyebrow">House blend · Small batch</div>
+    <h2>Garam Masala</h2>
+    <p>Fourteen whole spices, toasted and stone-ground the week it ships. Warm, floral, a little smoky.</p>
+    <div><div class="lab">Choose size</div>
+      <div class="sizes" id="sizes" role="group" aria-label="Pack size">
+        <button class="size" aria-pressed="false" data-p="149"><small>100 g</small><strong>₹149</strong></button>
+        <button class="size" aria-pressed="true" data-p="299"><small>250 g</small><strong>₹299</strong></button>
+        <button class="size" aria-pressed="false" data-p="549"><small>500 g</small><strong>₹549</strong></button>
+      </div></div>
+    <div><div class="row">
+      <div class="qty"><button id="minus" aria-label="Decrease quantity">−</button><output id="q">1</output><button id="plus" aria-label="Increase quantity">+</button></div>
+      <button class="add" id="add">Add to dabba · <span id="total">₹299</span></button>
+    </div><div class="toast" id="toast" role="status"></div></div>
+  </div>
+</section>
+
+<!-- UNIVERSE -->
+<style>
+#universe{background:var(--cream);padding:clamp(72px,12vw,140px) clamp(16px,4vw,48px);overflow:hidden}
+.wrap{max-width:1240px;margin:0 auto}
+#universe h2{font:900 clamp(40px,6vw,84px)/1 var(--disp);font-variation-settings:"SOFT" 100;color:var(--red);letter-spacing:-.02em;max-width:14ch;margin-bottom:18px}
+#universe .lede{font-size:17px;max-width:52ch;margin-bottom:48px;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.card{background:var(--cream2);border-radius:22px;padding:22px;display:flex;gap:16px;align-items:center;opacity:0;transform:translateY(30px)}
+.sw{width:64px;height:64px;border-radius:50%;flex:none;box-shadow:inset 0 -8px 14px rgba(0,0,0,.18),inset 0 6px 10px rgba(255,255,255,.25)}
+.card h3{font:700 21px/1.15 var(--disp);margin-bottom:4px}
+.card p{font-size:14px;opacity:.72}
+.marq{margin-top:72px;border-block:1.5px solid rgba(142,19,34,.25);padding:20px 0;overflow:hidden;white-space:nowrap;color:var(--red);font:700 clamp(24px,3vw,40px)/1 var(--disp)}
+.marq div{display:inline-block;animation:marq 38s linear infinite}
+@keyframes marq{to{transform:translateX(-50%)}}
+</style>
+<section id="universe" aria-label="Spice universe">
+  <div class="wrap">
+    <h2>A whole country in one dabba</h2>
+    <p class="lede">Every spice comes from the region that grows it best. Pick a few, or let us fill your dabba for you.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="marq" aria-hidden="true"><div id="marq"></div></div>
+</section>
+
+<!-- FOOTER -->
+<style>
+#footer{position:relative;background:var(--cream);color:var(--ink);padding:clamp(56px,8vw,96px) clamp(16px,4vw,48px) 0;overflow:hidden}
+.fgrid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:32px;max-width:1240px;margin:0 auto}
+.fgrid h4{font-size:13px;font-weight:700;color:var(--red);margin-bottom:12px}
+.fgrid li{list-style:none;font-size:15px;margin-bottom:8px;opacity:.8}
+.fgrid ul{padding:0}
+.news p{font:700 24px/1.2 var(--disp);color:var(--red);margin-bottom:16px;max-width:18ch}
+.news form{display:flex;gap:8px;max-width:360px}
+.news input{flex:1;height:48px;border-radius:99px;border:1.5px solid rgba(142,19,34,.3);background:transparent;padding:0 18px;font:16px var(--sans);color:var(--ink)}
+.news button{height:48px;border:0;border-radius:99px;background:var(--red);color:var(--cream);padding:0 20px;font-weight:700}
+.big{position:relative;margin-top:64px;text-align:center;font:900 clamp(56px,15vw,260px)/.8 var(--disp);font-variation-settings:"SOFT" 100;letter-spacing:-.04em;color:var(--red);white-space:nowrap}
+.peek{position:relative;width:min(760px,90vw);margin:-7vw auto 0;aspect-ratio:2064/830}
+.peek img{width:100%;position:absolute;top:-20.2%;left:0}
+.legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;opacity:.6;max-width:1240px;margin:0 auto;padding:18px 0 24px}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.news{grid-column:1/-1}}
+</style>
+<footer id="footer">
+  <div class="fgrid">
+    <div class="news"><p>Fresh spice drops, every Friday.</p>
+      <form id="nf"><input id="email" type="email" placeholder="you@email.com" aria-label="Email address" required><button>Join</button></form>
+      <div class="toast" id="ntoast" role="status" style="color:var(--red)"></div></div>
+    <div><h4>Shop</h4><ul><li>Whole spices</li><li>Ground spices</li><li>House masalas</li><li>Gift dabbas</li></ul></div>
+    <div><h4>Learn</h4><ul><li>Our process</li><li>Spice map</li><li>Recipes</li><li>Journal</li></ul></div>
+    <div><h4>Help</h4><ul><li>Shipping</li><li>Returns</li><li>Wholesale</li><li>Contact</li></ul></div>
+  </div>
+  <div class="big">Masala Market</div>
+  <div class="peek"><img src="img/hero-full-cut.webp" alt=""></div>
+  <div class="legal"><span>© 2026 Masala Market. A concept site.</span><span>Made with chilli, love and scroll.</span></div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* spice universe data */
+const spices=[
+ ['Kashmiri chilli','Kashmir · deep colour, gentle heat','#B3202A'],
+ ['Lakadong turmeric','Meghalaya · high curcumin','#E5A019'],
+ ['Malabar pepper','Kerala · bold and piney','#2B211C'],
+ ['Byadgi chilli','Karnataka · smoky red','#8F1A1F'],
+ ['Unjha cumin','Gujarat · earthy, nutty','#7A5A3A'],
+ ['Idukki cardamom','Kerala · sweet and floral','#6E8B3D']
+];
+$('#grid').innerHTML=spices.map(([n,d,c])=>`<article class="card"><span class="sw" style="background:${c}"></span><div><h3>${n}</h3><p>${d}</p></div></article>`).join('');
+const m=['Haldi','Jeera','Mirch','Elaichi','Dalchini','Laung','Kali mirch','Hing','Saunf','Methi'].join('  ✺  ')+'  ✺  ';
+$('#marq').textContent=m+m;
+
+/* shop interactions */
+let price=299,qty=1,cart=0;
+const sync=()=>{$('#q').value=qty;$('#q').textContent=qty;$('#total').textContent='₹'+(price*qty).toLocaleString('en-IN')};
+$('#sizes').addEventListener('click',e=>{const b=e.target.closest('.size');if(!b)return;$$('.size').forEach(x=>x.setAttribute('aria-pressed',x===b));price=+b.dataset.p;sync()});
+$('#minus').onclick=()=>{qty=Math.max(1,qty-1);sync()};
+$('#plus').onclick=()=>{qty=Math.min(20,qty+1);sync()};
+$('#add').onclick=()=>{cart+=qty;$('#cartCount').textContent=cart;$('#toast').textContent=`Added ${qty} to your dabba.`;gsap.fromTo('#cartCount',{scale:1.6},{scale:1,duration:.5,ease:'back.out(3)'})};
+$('#nf').addEventListener('submit',e=>{e.preventDefault();$('#ntoast').textContent='You are on the list. See you Friday.';e.target.reset()});
+
+/* smooth scroll */
+gsap.registerPlugin(ScrollTrigger);
+if(!reduce&&window.Lenis){const lenis=new Lenis({lerp:.09});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+  $$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=$(a.getAttribute('href'));if(t){e.preventDefault();lenis.scrollTo(t)}}));}
+
+/* FRAME SEQUENCES: video frames drawn to a canvas by scroll position.
+   The stills underneath keep their own crossfades and show if the frames never load.
+   Reduced motion and data saver use the stills only. */
+const stills=reduce||!!navigator.connection?.saveData;
+const mobile=matchMedia('(max-width:760px)').matches;
+const N=mobile?40:72,[FW,FH]=mobile?[960,536]:[1600,893];
+const seq=(sel,clips)=>{
+  const cv=$(sel),total=N*clips.length,frames=Array(total);
+  if(stills){cv.hidden=true;return{set(){},load:()=>Promise.resolve()}}
+  cv.width=FW;cv.height=FH;
+  const g=cv.getContext('2d');let want=0,shown=-1,job;
+  const draw=()=>{
+    let k=-1;
+    for(let d=0;d<total;d++){if(frames[want-d]){k=want-d;break}if(frames[want+d]){k=want+d;break}}
+    if(k<0||k===shown)return;
+    g.drawImage(frames[k],0,0,FW,FH);if(shown<0)cv.parentNode.classList.add('live');shown=k;
+  };
+  const get=(i,retry=true)=>new Promise(done=>{
+    const im=new Image();
+    im.onload=()=>im.decode().catch(()=>{}).then(()=>{frames[i]=im;if(shown<0||Math.abs(i-want)<Math.abs(shown-want))draw();done()});
+    im.onerror=()=>retry?setTimeout(()=>get(i,false).then(done),800):done();
+    im.src=`img/seq/${clips[Math.floor(i/N)]}/${mobile?'m':'d'}/${String(i%N).padStart(3,'0')}.webp`;
+  });
+  return{
+    /* pos: 0..1 is the first clip, 1..2 the second */
+    set(pos){const c=Math.min(clips.length-1,Math.floor(pos));want=c*N+Math.round(Math.min(1,pos-c)*(N-1));draw()},
+    /* first frame, then every 8th, 4th, 2nd, rest: early scrolls already move */
+    load(){return job??=(async()=>{
+      await get(0);
+      const order=[],seen=new Set([0]);
+      for(const step of[8,4,2,1])for(let i=0;i<total;i+=step)if(!seen.has(i)){seen.add(i);order.push(i)}
+      await Promise.all(Array.from({length:6},async()=>{while(order.length)await get(order.shift())}));
+    })()}
+  };
+};
+const heroSeq=seq('#heroSeq',['hero']),procSeq=seq('#procSeq',['grind','blend']),jarSeq=seq('#jarSeq',['jar']);
+heroSeq.load().then(()=>procSeq.load()).then(()=>jarSeq.load());
+if(stills){$('#fall').hidden=$('#procPlate').hidden=true}
+else{const near=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)(e.target.id==='shop'?jarSeq:procSeq).load()}),{rootMargin:'100% 0px'});near.observe($('#process'));near.observe($('#shop'))}
+/* sequence position for a timeline time; parts: [start, end, fromPos] each playing one clip */
+const posAt=(t,parts)=>{let pos=0;for(const[a,b,p]of parts)if(t>=a)pos=p+Math.min(1,(t-a)/(b-a));return pos};
+
+/* HERO: zoom out of the empty dabba, spices pour in, title rises behind it */
+const nav=$('#nav');
+const hero=gsap.timeline({scrollTrigger:{trigger:'#hero',start:'top top',end:'+=420%',pin:true,scrub:1},onUpdate(){heroSeq.set(posAt(this.time(),[[2.1,5.5,0]]))}});
+hero.fromTo('#zoom',{scale:3.4},{scale:1,ease:'power2.inOut',duration:2.6},0)
+ .to('#hint',{opacity:0,duration:.4},0)
+ .fromTo('#falling',{opacity:0,yPercent:-3},{opacity:1,yPercent:0,duration:.9,ease:'power1.out'},2.6)
+ .to('#empty',{opacity:0,duration:.6},3.4)
+ .to('#full',{opacity:1,duration:.9},4.1);
+/* the cutout lands on the settled dabba just before the title appears behind it */
+hero.to('#fullCut',{opacity:1,duration:.2},5.1)
+ .fromTo('#title',{opacity:0,scale:1.25,filter:'blur(24px)',color:'#F2B9B3'},{opacity:1,scale:1,filter:'blur(0px)',color:'#8E1322',duration:1.6,ease:'power3.out'},5.3)
+ .fromTo('#title span',{yPercent:30},{yPercent:0,stagger:.15,duration:1.2,ease:'power3.out'},5.3)
+ .to(nav,{opacity:1,y:0,duration:.8,ease:'power2.out'},6.5)
+ .to('#band',{height:'clamp(84px,15vh,130px)',duration:.9,ease:'power2.out'},6.7)
+ .to(['#sideL','#sideR'],{opacity:1,duration:.6},6.9)
+ .to({},{duration:.7});
+gsap.set(nav,{y:-80});
+
+
+/* the loose chillies show only between leaving the hero and the first moving frame */
+let fallTl,prTl;
+const showFall=()=>{if(fallTl)$('#fall').style.visibility=fallTl.progress()>0&&(prTl?.time()??0)<=.15?'visible':'hidden'};
+
+/* HERO to PROCESS: chillies fall out of the hero, over the seam, into their places in the first frame */
+if(!stills){
+  const vh=k=>()=>-k*innerHeight;
+  const fall=fallTl=gsap.timeline({onUpdate:showFall,defaults:{duration:1,ease:'power1.out'},scrollTrigger:{trigger:'#process',start:'top bottom',end:'top top',scrub:true,invalidateOnRefresh:true}});
+  fall.fromTo('#c1',{y:vh(1.9),rotate:-70},{y:0,rotate:0},0)
+      .fromTo('#c2',{y:vh(2.4),rotate:50},{y:0,rotate:0},0)
+      .fromTo('#c3',{y:vh(2.05),rotate:95},{y:0,rotate:0},0)
+      .fromTo('#c4',{y:vh(2.7),rotate:-60},{y:0,rotate:0},0)
+      .fromTo('.vign',{opacity:0},{opacity:1,duration:.35,ease:'none'},.6)
+      .to('#procPlate',{opacity:0,duration:.06,ease:'none'},.94);
+}
+
+/* PROCESS: pinned, chillies burst into powder, powder becomes the blend; stepper and copy follow */
+const dots=$$('.dot'),lines=$$('.line i'),copies=$$('.copy div'),scenes=['#s1','#s2','#s3'],marks=[0,.85,2.45];
+const pr=prTl=gsap.timeline({scrollTrigger:{trigger:'#process',start:'top top',end:'+=380%',pin:true,scrub:1},
+  onUpdate(){const t=this.time();dots.forEach((d,k)=>d.classList.toggle('on',t>=marks[k]));procSeq.set(posAt(t,[[.15,1.85,0],[2.1,3.8,1]]));showFall()}});
+pr.fromTo('#s1 .stage',{scale:1.12},{scale:1,duration:.85,ease:'none'},0);
+for(let i=1;i<3;i++){
+  const t=marks[i];
+  pr.to(lines[i-1],{scaleX:1,duration:.5,ease:'none'},t-.5)
+    .to(scenes[i-1],{opacity:0,duration:.5},t)
+    .fromTo(scenes[i],{opacity:0},{opacity:1,duration:.5},t)
+    .fromTo(scenes[i]+' .stage',{scale:1.14},{scale:1,duration:1.2,ease:'none'},t)
+    .to(copies[i-1],{opacity:0,y:-18,duration:.35},t)
+    .fromTo(copies[i],{opacity:0,y:18},{opacity:1,y:0,duration:.4},t+.2);
+}
+pr.to({},{duration:.4});
+
+/* SHOP: the empty jar fills and is closed, copy staggers (stills: jar rises in) */
+const sh=gsap.timeline({scrollTrigger:{trigger:'#shop',start:'top top',end:'+=240%',pin:true,scrub:1},onUpdate(){jarSeq.set(posAt(this.time(),[[.1,2.5,0]]))}});
+sh.fromTo('#plate',{scale:1.18,rotate:2},{scale:1,rotate:0,duration:2,ease:'power2.out'},0)
+  .fromTo('#jarWrap',{yPercent:85,opacity:0,rotate:-6},{yPercent:0,opacity:1,rotate:0,duration:1.6,ease:'power3.out'},.2)
+  .to('.buy>*',{opacity:1,y:0,stagger:.18,duration:.6,ease:'power2.out'},mobile?.2:1)
+  .to({},{duration:.6});
+
+/* NAV colour per section (created after the pins so their spacing is counted) */
+ScrollTrigger.create({start:120,end:'max',onToggle:s=>nav.classList.toggle('solid',s.isActive)});
+const reds=[$('#process'),$('#shop')];
+const navTone=()=>nav.classList.toggle('on-red',reds.some(el=>{const r=el.getBoundingClientRect();return r.top<=40&&r.bottom>=40}));
+addEventListener('scroll',navTone,{passive:true});navTone();
+
+/* floating spice dust in the shop scene */
+const cv=$('#dust'),cx=cv.getContext('2d');let W,H,P=[];
+const size=()=>{W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio;P=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.8+.6)*devicePixelRatio,v:Math.random()*.25+.08,a:Math.random()*.5+.2,h:Math.random()<.5?'231,164,42':'243,229,210'}))};
+const ro=new ResizeObserver(size);ro.observe(cv);
+const tick=()=>{cx.clearRect(0,0,W,H);for(const p of P){p.y-=p.v*devicePixelRatio;p.x+=Math.sin(p.y*.01)*.3;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}cx.fillStyle=`rgba(${p.h},${p.a})`;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}if(!reduce)requestAnimationFrame(tick)};
+tick();
+
+/* universe cards + footer wordmark */
+gsap.to('.card',{opacity:1,y:0,stagger:.08,duration:.8,ease:'power3.out',scrollTrigger:{trigger:'#grid',start:'top 80%'}});
+gsap.fromTo('.big',{yPercent:40,opacity:0},{yPercent:0,opacity:1,ease:'power2.out',scrollTrigger:{trigger:'#footer',start:'top 75%',end:'top 20%',scrub:1}});
+gsap.fromTo('.peek img',{yPercent:30},{yPercent:0,ease:'none',scrollTrigger:{trigger:'.peek',start:'top bottom',end:'bottom bottom',scrub:1}});
+addEventListener('load',()=>ScrollTrigger.refresh());
+}
+</script>
+</body>
+</html>
